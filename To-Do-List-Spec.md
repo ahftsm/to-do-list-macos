@@ -10,7 +10,7 @@ To-Do List is a native macOS menu bar app for capturing tasks and planning a day
 | Platform | macOS 14.0 or later. Build with Xcode 16 or newer on a Mac eligible to run that Xcode version. Build locally for the host architecture. |
 | UI | SwiftUI content in an AppKit shell. Default to Dark. Offer Dark, Light and System in Settings. |
 | Calendar | An in-app calendar for person-created time blocks and standalone events. Apple Calendar, Reminders, notifications and sync are outside version 1. |
-| Storage | Sandboxed SwiftData store in the user's Application Support directory. Zero account, server, analytics or network dependencies at runtime. |
+| Storage | Sandboxed Core Data SQLite store in the user's Application Support directory. Zero account, server, analytics or network dependencies at runtime. |
 | Delivery | A shared Xcode scheme and locally signed `To-Do List.app`. The installed bundle runs independently of Xcode. |
 
 The [mockup gallery](To-Do-List-Mockups.html#expanded) and this specification form the implementation handoff. Section 11 maps every app screen and visible state to a reference. The gallery fixes appearance, control names and layout. This specification fixes data, behavior and integration, including macOS behavior that requires a running build. The screen links use fixture data. Ship an empty planner on a fresh install.
@@ -28,7 +28,7 @@ Create a macOS app target, a unit-test target and a UI-test target. Use the foll
 | Build and marketing version | Start at build `1`, version `1.0.0`. |
 | Agent mode | Boolean `LSUIElement = YES`, via the generated Info.plist or a checked-in plist. |
 | Signing and capabilities | Sign Debug and Release to run locally. Enable App Sandbox with only `com.apple.security.app-sandbox` set to true. |
-| Dependencies | AppKit, SwiftUI, SwiftData, Foundation, ServiceManagement and OSLog from the system SDK. XCTest in test targets. |
+| Dependencies | AppKit, SwiftUI, Core Data, Foundation, ServiceManagement and OSLog from the system SDK. XCTest in test targets. |
 
 Use a programmatic AppKit entry point that retains an `NSApplicationDelegate` and starts the AppKit event loop. Host SwiftUI views in `NSHostingView` for the planner and settings. The delegate creates the store and status item, then starts edge tracking if enabled. With the planner hidden on launch, a Finder or Spotlight reopen request while already running opens it in interactive mode. The status menu always has a Quit action.
 
@@ -38,10 +38,10 @@ Use a programmatic AppKit entry point that retains an `NSApplicationDelegate` an
 | `Panel/` | Planner panel, screen geometry, edge state machine, timers and focus |
 | `Planner/` | SwiftUI timeline, task list, sidebar, date navigation, accessible editors and shared session state |
 | `Domain/` | Day keys, agenda layout, filtering, validation, recurrence and repository commands |
-| `Persistence/` | Versioned SwiftData schema, store construction, migrations and error handling |
+| `Persistence/` | Versioned Core Data schema, store construction, migrations and error handling |
 | `ToDoListTests/`, `ToDoListUITests/` | Domain, persistence, window state and user-flow coverage |
 
-AppKit controllers, observable session state and the single write context are main-actor isolated. Date math, ordering, overlap layout and edge decisions should be pure functions with injected clocks or inputs. Views consume value snapshots and invoke repository commands by immutable ID. Keep SwiftData models and mutations inside the repository. Wrap screen, timer, clock and ServiceManagement access so tests can substitute fixed inputs. See [Apple's agent app key](https://developer.apple.com/documentation/bundleresources/user-interface) and [NSWindow](https://developer.apple.com/documentation/appkit/nswindow).
+AppKit controllers, observable session state and the single write context are main-actor isolated. Date math, ordering, overlap layout and edge decisions should be pure functions with injected clocks or inputs. Views consume value snapshots and invoke repository commands by immutable ID. Keep writes inside the repository. Publish value snapshots after committed writes. The managed records remain inside the repository. Wrap screen, timer, clock and ServiceManagement access so tests can substitute fixed inputs. See [Apple's agent app key](https://developer.apple.com/documentation/bundleresources/user-interface) and [NSWindow](https://developer.apple.com/documentation/appkit/nswindow).
 
 ## 3. Menu bar, edge reveal and focus
 
@@ -80,7 +80,7 @@ After explicit dismissal, require the pointer to exit the trigger strip before d
 
 The first manual launch presents a one-time **Open at Login** choice in the planner the first time it is opened. **Enable** calls `SMAppService.mainApp.register()`. **Later** dismisses the choice and leaves the setting off until changed in Settings. Start quietly when launched at login, with only the status item present. Launch occurs at user sign-in after startup.
 
-Use `SMAppService.mainApp.status` as the source of truth and refresh it when Settings opens, after changes and when the app next becomes active. Map `.enabled` to On, `.notRegistered` to Off, `.requiresApproval` to Approval required with an **Open Login Items Settings** button, and `.notFound` or an unknown status to Unavailable. Open System Settings using `SMAppService.openSystemSettingsLoginItems()`. Unregister when the user turns the setting off. After an error, re-read the status before reporting failure or accepting a retry. Install the bundle at a stable location before enabling this setting. See [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice) and [registration status](https://developer.apple.com/documentation/servicemanagement/smappservice/status-swift.enum).
+Use `SMAppService.mainApp.status` as the source of truth and refresh it when Settings opens, after changes and when the app next becomes active. Map `.enabled` to On, `.notRegistered` to Off, `.requiresApproval` to Approval required with an **Open Login Items Settings** button, and `.notFound` or an unknown status to Unavailable. Open System Settings using `SMAppService.openSystemSettingsLoginItems()`. Approval required also offers **Turn Off**. An unavailable status offers **Retry** to refresh and **Try to Enable** to explicitly attempt registration. Unregister when the user turns the setting off. After an error, re-read the status before reporting failure or accepting a retry. Install the bundle at a stable location before enabling this setting. See [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice) and [registration status](https://developer.apple.com/documentation/servicemanagement/smappservice/status-swift.enum).
 
 ## 4. Screens and visual behavior
 
@@ -123,12 +123,12 @@ Use the pressed, selected, focused and checked treatments in the gallery. Preser
 
 ## 5. Data model and persistence
 
-Use `SchemaV1` with a version identifier, local `ModelConfiguration` with an explicit URL and `cloudKitDatabase: .none`, and a migration plan as model versions are introduced. Resolve Application Support with `FileManager` in the user domain from the sandboxed process. Create a `To-Do List` subdirectory and place `Planner.store` there. Use store-managed sidecars and retain the whole directory when making a closed-app backup. Separate Preferences from planner data with app-domain `UserDefaults`.
+Use a versioned Core Data model with an explicit SQLite store URL. Add version-specific migration tests as the schema evolves. The app uses a local persistent store coordinator with no CloudKit configuration. Resolve Application Support with `FileManager` in the user domain from the sandboxed process. Create a `To-Do List` subdirectory and place `Planner.store` there. Use store-managed sidecars and retain the whole directory when making a closed-app backup. Separate Preferences from planner data with app-domain `UserDefaults`.
 
 | Entity | Persisted fields |
 | --- | --- |
 | `TaskList` | Unique `id: UUID`, `name: String`, `color: CategoryColor`, `position: Int`, `createdAt: Date`, `updatedAt: Date`. |
-| `Task` | Unique `id`, optional `listID`, `title`, `notes`, `priority: high/medium/low`, optional `estimateMinutes`, optional `dueDay`, optional `completedAt`, optional `seriesID` and `occurrenceDay` as a pair, optional unique `occurrenceKey`, `createdAt`, `updatedAt`. |
+| `Task` | Unique `id`, optional `listID`, `title`, `notes`, `priority: high/medium/low`, optional `estimateMinutes`, optional `dueDay`, optional `completedAt`, optional `seriesID` and `occurrenceDay` as a pair, optional repository-unique `occurrenceKey`, `createdAt`, `updatedAt`. |
 | `TimelineEntry` | Unique `id`, `kind: taskBlock/event`, optional `taskID`, optional `listID`, optional `title` and `notes`, `startAt: Date`, `endAt: Date`, `createdAt`, `updatedAt`. |
 | `RecurrenceSeries` | Unique `id`, `title`, `notes`, optional `listID`, `priority`, optional `estimateMinutes`, `startDay`, optional inclusive `endDay`, `frequency: daily/weekly`, `interval: Int`, optional `generatedThroughDay`, `createdAt`, `updatedAt`. |
 
@@ -137,11 +137,11 @@ Use stable raw values for enums. Store calendar days as validated Gregorian `YYY
 - A task block requires an existing task and derives its title, list color and completion from it. Only a standalone event stores title, notes and optional list on the entry itself.
 - Multiple blocks may refer to one task. Completing a task checks all its blocks and retains them on the timeline. Standalone events have no completion.
 - Trim titles and list names. Require 1–120 characters for task/event titles, 1–48 for list names and at most 10,000 for notes. List names are unique after case- and diacritic-insensitive comparison. Default priority is Medium and the estimate is blank. Estimates and block/event durations use 5-minute increments, from 5 minutes to 24 hours.
-- Use one write context with autosave off. Validate all affected rows, save explicitly once per command, roll back on failure, and publish the new snapshot after a successful save. An editor retains its input if a save fails. A store open or migration failure keeps the existing store in place and shows Retry and Reveal Data Folder actions.
+- Use one main-queue write context and explicit saves. Validate all affected rows, save explicitly once per command, roll back on failure, and publish the new snapshot after a successful save. An editor retains its input if a save fails. A store open or migration failure keeps the existing store in place and shows Retry and Reveal Data Folder actions.
 - Seed no sample items. Inbox is calculated from a nil task list. Store theme, edge preference and the first-run login choice in Preferences. Enable edge reveal by default. Keep the actual login setting in ServiceManagement.
 - Within the untimed queue, sort by High, Medium, Low, then earliest due day, then creation time and UUID. Undated tasks sort after dated tasks within a priority. Show an overdue text label when the incomplete task's due date is before today.
 
-See [SwiftData local store configuration](https://developer.apple.com/documentation/swiftdata/modelconfiguration/init%28_%3Aschema%3Aurl%3Aallowssave%3Acloudkitdatabase%3A%29) and [VersionedSchema](https://developer.apple.com/documentation/swiftdata/versionedschema).
+See [Core Data](https://developer.apple.com/documentation/coredata) and [NSPersistentStoreCoordinator](https://developer.apple.com/documentation/coredata/nspersistentstorecoordinator).
 
 ### Recurrence
 
@@ -210,7 +210,7 @@ Record the macOS version, hardware architecture, build number, display configura
 
 ## 10. Build, install and update on a MacBook
 
-The build instructions apply after the Xcode project in §2 exists.
+The repository includes the shared Xcode project and command-line build scripts. Run `./Scripts/test.sh` to verify the standalone build scenarios and `./Scripts/build.sh` to create `build/To-Do-List.zip`. Unzip it to obtain the locally signed app. Use the full Xcode workflow below to run the Xcode test targets.
 
 1. Install full Xcode and open it once to install its required components. In Xcode Settings → Locations, select an Xcode command-line tools version. From the project directory, verify that macOS is at least 14 and that `xcodebuild -version` points to the selected Xcode.
 2. Open `ToDoList.xcodeproj`. In the app target's Signing & Capabilities, check the stable bundle identifier, App Sandbox and **Sign to Run Locally**. Select the shared `ToDoList` scheme and **My Mac**. Run using Product → Run for development. Use the copied Release build for login testing.
@@ -288,7 +288,7 @@ Use the rendered screens as the visual acceptance reference. The fixture samples
 | [Light setting](To-Do-List-Mockups.html#settings-light) | Light is active in both the planner and Settings. | A10, A12 |
 | [System appearance](To-Do-List-Mockups.html#settings-system) | System selected. This fixture illustrates macOS currently using Light. | A10, A12 |
 | [Login approval required](To-Do-List-Mockups.html#settings-approval) | Native approval must be completed in System Settings. | A05, A12 |
-| [Login status unavailable](To-Do-List-Mockups.html#settings-unavailable) | No usable registration status. Retry refreshes macOS state. | A05, A09, A12 |
+| [Login status unavailable](To-Do-List-Mockups.html#settings-unavailable) | No usable registration status. Retry refreshes macOS state, and Try to Enable explicitly attempts registration. | A05, A09, A12 |
 | [Login update failed](To-Do-List-Mockups.html#settings-error) | Actual state stays visible, with an inline system error. | A05, A09, A12 |
 | [macOS Login Items](To-Do-List-Mockups.html#system-login) | System-owned destination shown schematically. Appearance varies by macOS version. | A05, A12 |
 | [Local data folder](To-Do-List-Mockups.html#data-folder) | Finder destination shown schematically. A closed-app backup copies this whole folder. | A09, A11, A12 |
