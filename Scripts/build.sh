@@ -15,8 +15,9 @@ stage="$(mktemp -d "$out/.bundle.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 
 bundle="$stage/To-Do List.app"
-mkdir -p "$bundle/Contents/MacOS"
+mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp Config/Info.plist "$bundle/Contents/Info.plist"
+cp Resources/ToDoList.icns "$bundle/Contents/Resources/"
 xcrun swiftc -j 8 -O -swift-version 5 -sdk "$sdk" -target "$architecture-apple-macos14.0" \
     -module-name ToDoList Sources/ToDoList/*.swift -o "$bundle/Contents/MacOS/To-Do List"
 codesign --force --sign "$identity" --timestamp=none --entitlements Config/ToDoList.entitlements "$bundle"

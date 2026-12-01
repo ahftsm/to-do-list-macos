@@ -6,7 +6,7 @@ To-Do List is a native macOS menu bar app for capturing tasks and planning a day
 
 | Decision | Version 1 contract |
 | --- | --- |
-| Product name | To-Do List everywhere the user sees the app name. Use the standard macOS bundle icon and a monochrome SF Symbol checklist in the menu bar. |
+| Product name | To-Do List everywhere the user sees the app name. Use the monochrome checklist bundle icon in Finder and the system checklist symbol in the menu bar. |
 | Platform | macOS 14.0 or later. Build with Xcode 16 or newer on a Mac eligible to run that Xcode version. Build locally for the host architecture. |
 | UI | SwiftUI content in an AppKit shell. Default to Dark. Offer Dark, Light and System in Settings. |
 | Calendar | An in-app calendar for person-created time blocks and standalone events. Apple Calendar, Reminders, notifications and sync are outside version 1. |

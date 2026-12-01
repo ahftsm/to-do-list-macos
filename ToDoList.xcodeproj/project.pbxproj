@@ -4,6 +4,8 @@
 	classes = {};
 	objectVersion = 56;
 	objects = {
+		E90A56641CCA4F39A3769501 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "Resources/ToDoList.icns"; sourceTree = SOURCE_ROOT;};
+		E90A56641CCA4F39A3769502 = {isa = PBXBuildFile; fileRef = E90A56641CCA4F39A3769501;};
 		74AD44B696D358F5911997C5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ToDoList/AppMain.swift"; sourceTree = SOURCE_ROOT;};
 		ED9138424E4750F28D6A39D5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ToDoList/Domain.swift"; sourceTree = SOURCE_ROOT;};
 		5DFC52FAEC7E5AB79CC267F7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ToDoList/Editors.swift"; sourceTree = SOURCE_ROOT;};
@@ -18,7 +20,7 @@
 		7DF1B4330B0E5EAAA84926AD = {isa = PBXGroup; children = (3923B02A90C358D5A09D0FD2,); name = "UI Tests"; sourceTree = "<group>";};
 		F5CF0E2F2BEC5F1280373ED3 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Config/Info.plist"; sourceTree = SOURCE_ROOT;};
 		DC8C3314C86256E1AEE2FDB4 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Config/ToDoList.entitlements"; sourceTree = SOURCE_ROOT;};
-		E411A0EE5BCB59388EDCCCE3 = {isa = PBXGroup; children = (F5CF0E2F2BEC5F1280373ED3, DC8C3314C86256E1AEE2FDB4,); name = "Configuration"; sourceTree = "<group>";};
+		E411A0EE5BCB59388EDCCCE3 = {isa = PBXGroup; children = (F5CF0E2F2BEC5F1280373ED3, DC8C3314C86256E1AEE2FDB4, E90A56641CCA4F39A3769501,); name = "Configuration"; sourceTree = "<group>";};
 		8C18205C5DF7527FADFAE833 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "To-Do List.app"; sourceTree = BUILT_PRODUCTS_DIR;};
 		9D95A5F0E7EE5D878E74E50C = {isa = PBXBuildFile; fileRef = 74AD44B696D358F5911997C5;};
 		8E98084B85DC550E9779DDE4 = {isa = PBXBuildFile; fileRef = ED9138424E4750F28D6A39D5;};
@@ -29,7 +31,7 @@
 		EDF87305A2C65C5AB8AE8431 = {isa = PBXBuildFile; fileRef = 4BA73EF3F5DC542487D38072;};
 		C65826464DF252B4994035F1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (9D95A5F0E7EE5D878E74E50C, 8E98084B85DC550E9779DDE4, EE7812C0C53157F2A7D89324, EBB9F3618104532C844912AE, 1F0E985FE48151128CB6F9DE, C8761492F4695F05B26817CD, EDF87305A2C65C5AB8AE8431,); runOnlyForDeploymentPostprocessing = 0;};
 		C9EF7A9678DF5D6693186188 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
-		7E200BFD8140534B83E6708E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		7E200BFD8140534B83E6708E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (E90A56641CCA4F39A3769502,); runOnlyForDeploymentPostprocessing = 0;};
 		33589D8AAA2E5B0488F91637 = {isa = PBXNativeTarget; buildConfigurationList = 3F31468E01B1595EAE91A695; buildPhases = (C65826464DF252B4994035F1, C9EF7A9678DF5D6693186188, 7E200BFD8140534B83E6708E,); buildRules = (); dependencies = (); name = ToDoList; productName = "To-Do List"; productReference = 8C18205C5DF7527FADFAE833; productType = "com.apple.product-type.application";};
 		5D16B91F1F3857BAAA77463B = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = "14.0"; SWIFT_VERSION = "5.0"; SDKROOT = "macosx"; PRODUCT_NAME = "To-Do List"; PRODUCT_BUNDLE_IDENTIFIER = "com.ahftsm.todolist"; PRODUCT_MODULE_NAME = "ToDoList"; CODE_SIGN_STYLE = "Manual"; CODE_SIGN_IDENTITY = "-"; INFOPLIST_FILE = "Config/Info.plist"; GENERATE_INFOPLIST_FILE = "NO"; CODE_SIGN_ENTITLEMENTS = "Config/ToDoList.entitlements"; ENABLE_APP_SANDBOX = "YES"; ENABLE_USER_SCRIPT_SANDBOXING = "YES"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ONLY_ACTIVE_ARCH = "YES"; ENABLE_TESTABILITY = "YES"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";}; name = Debug;};
 		9DF387749A625F6EB0542593 = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = "14.0"; SWIFT_VERSION = "5.0"; SDKROOT = "macosx"; PRODUCT_NAME = "To-Do List"; PRODUCT_BUNDLE_IDENTIFIER = "com.ahftsm.todolist"; PRODUCT_MODULE_NAME = "ToDoList"; CODE_SIGN_STYLE = "Manual"; CODE_SIGN_IDENTITY = "-"; INFOPLIST_FILE = "Config/Info.plist"; GENERATE_INFOPLIST_FILE = "NO"; CODE_SIGN_ENTITLEMENTS = "Config/ToDoList.entitlements"; ENABLE_APP_SANDBOX = "YES"; ENABLE_USER_SCRIPT_SANDBOXING = "YES"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-O"; ONLY_ACTIVE_ARCH = "NO";}; name = Release;};
