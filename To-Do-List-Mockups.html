@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do List</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#f5f5f5;background:#101010;--muted:#a3a3a3;--dim:#777;--line:#252525;--work:#87a9ff;--personal:#c3a0ff;--fitness:#80c7a7}
+body{margin:0;font-size:13px}
+button{font:inherit;color:inherit;background:transparent;display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;padding:0;white-space:nowrap}
+h1,h2,p{margin:0}h1{font-size:29px;line-height:1.08;letter-spacing:-.9px;font-weight:670}h2{font-size:21px;letter-spacing:-.42px;font-weight:660}
+svg{width:16px;height:16px;flex-shrink:0;vertical-align:middle}
+.icon{width:30px;height:30px;border-radius:8px;color:#ccc}.icon.outline{border:1px solid #313131}.icon.active{background:#222}
+.primary{height:32px;padding:0 11px;color:#0b0b0b;background:#f4f4f4;border-radius:7px;font-weight:650}.primary svg{width:14px;height:14px}
+.subtle{color:var(--muted);font-size:12px}.tiny{font-size:11px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:6px;align-items:center}.dot{width:7px;height:7px;border-radius:100%;background:var(--category);display:inline-block;flex-shrink:0}.work{--category:var(--work)}.personal{--category:var(--personal)}.fitness{--category:var(--fitness)}.neutral{--category:#a3a3a3}
+.panel{height:100%;background:#080808;border:1px solid #333;border-radius:13px;overflow:hidden;box-shadow:0 22px 64px #0008,0 3px 9px #0009}
+.topbar{height:45px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 13px 0 17px;background:#0e0e0e}.brand{font-size:13px;font-weight:650;letter-spacing:.02px}.actions{display:flex;align-items:center;gap:4px}.actions .icon{width:27px;height:28px}.actions .icon svg{width:15px;height:15px}
+.expanded{width:1096px;height:764px;margin:28px auto}
+.expanded .body{height:calc(100% - 45px);display:grid;grid-template-columns:176px minmax(0,1fr) 310px}
+.rail{background:#101010;border-right:1px solid var(--line);padding:19px 11px;display:flex;flex-direction:column}
+.nav-row{height:34px;width:100%;justify-content:flex-start;padding:0 9px;color:#ccc;border-radius:7px;margin-bottom:3px;gap:9px}.nav-row svg{width:15px;height:15px}.nav-row.selected{background:#252525;color:#fff;font-weight:630}.nav-row .count{margin-left:auto;font-size:11px;color:#a1a1a1;font-weight:500}.nav-row .dot{margin:0 4px}
+.rail-divider{height:1px;background:#252525;margin:16px 7px 14px}.section-label{font-size:10px;line-height:14px;text-transform:uppercase;letter-spacing:1.1px;color:#a2a2a2;font-weight:650}.list-head{display:flex;align-items:center;justify-content:space-between;margin:0 7px 5px 9px}.list-head button{width:23px;height:23px;color:#bababa}.list-head svg{width:14px}
+.rail-footer{margin-top:auto;border-top:1px solid #262626;padding-top:8px}
+.today-area{padding:22px 21px 0;min-width:0;background:#090909;overflow:hidden}
+.day-heading,.task-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.day-heading p,.task-heading p{margin-top:6px}
+.day-controls{display:flex;align-items:center;gap:5px}.small{height:30px;border:1px solid #313131;padding:0 10px;border-radius:8px;font-size:12px;color:#ddd}
+.week{margin-top:19px;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding-bottom:12px}.day{display:flex;flex-direction:column;gap:4px;min-height:54px;justify-content:center;border:1px solid transparent;border-radius:8px;color:#d9d9d9}.day span{font-size:10px;color:#aaa}.day strong{font-size:15px;font-weight:630}.day.selected{background:#f2f2f2;color:#101010}.day.selected span{color:#4a4a4a}.day:not(.selected){background:#111}
+.timeline{position:relative;height:570px;margin:1px 0 0;overflow:hidden}.hour{position:absolute;height:56px;left:0;right:0;display:flex;align-items:flex-start;color:#a3a3a3;font-size:11px}.hour time{width:53px;transform:translateY(-7px)}.hour i{border-top:1px solid #262626;flex:1}
+.block{position:absolute;left:54px;right:1px;background:color-mix(in srgb,var(--category) 7%,#171717);border:1px solid color-mix(in srgb,var(--category) 17%,#262626);border-left:3px solid var(--category);border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:4px 11px;min-height:27px;overflow:hidden}.block strong,.agenda-card strong,.task-row strong{font-size:13px;font-weight:645}.block.tall strong{display:block;margin-bottom:4px}.block.short .block-copy{display:flex;align-items:baseline;gap:8px}
+.check{width:17px;height:17px;border:1px solid #858585;border-radius:50%;flex-shrink:0;color:#0b0b0b}.check.done{background:#c9c9c9;border-color:#c9c9c9}.check svg{width:12px;height:12px}
+.now{position:absolute;left:0;right:0;display:flex;align-items:center;gap:0;pointer-events:none;z-index:3}.now time{font-size:11px;font-weight:700;width:48px;color:#efefef}.now b{width:8px;height:8px;border-radius:100%;background:#e4e4e4}.now i{border-top:1px solid #d7d7d7;flex:1;opacity:.85}
+.tasks-area{background:#0d0d0d;border-left:1px solid var(--line);padding:22px 15px 15px;min-width:0}
+.filters{display:flex;gap:5px;margin:17px 0 22px}.filter{height:26px;padding:0 8px;border:1px solid #2a2a2a;border-radius:7px;color:#c4c4c4;font-size:11px}.filter.selected{background:#ededed;color:#121212;border-color:#ededed;font-weight:650}
+.priority{display:flex;align-items:center;gap:7px;margin:16px 0 7px}.priority svg{width:12px;height:12px}.task-row{display:flex;align-items:flex-start;gap:9px;background:#171717;border:1px solid #262626;border-radius:8px;padding:10px 9px;margin-bottom:6px;min-height:53px}.task-row .check{margin-top:2px;width:15px;height:15px}.task-copy{min-width:0;flex:1}.task-copy strong{display:block;white-space:nowrap}.task-meta{margin-top:4px;display:flex;align-items:center;gap:4px}.task-meta .dot{width:5px;height:5px}.task-row .more{color:#a3a3a3;width:21px;height:25px}.task-row .more svg{width:14px;height:14px}
+.desktop{width:948px;height:748px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 22% 13%,#585858 0%,#343434 34%,#161616 83%)}.desktop::before,.desktop::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;transform:rotate(-27deg)}.desktop::before{width:1110px;height:580px;left:-563px;top:220px;background:linear-gradient(165deg,#909090 0%,#595959 10%,#292929 54%,#202020 100%);box-shadow:inset 0 1px 1px #9d9d9d55,0 -14px 52px #1115}.desktop::after{width:879px;height:391px;left:-330px;top:529px;background:linear-gradient(158deg,#4c4c4c 0%,#343434 22%,#181818 72%);box-shadow:inset 0 1px 1px #85858555,0 -9px 30px #15151550}
+.menubar{height:27px;background:#161616e8;border-bottom:1px solid #64646444;display:flex;justify-content:space-between;align-items:center;padding:0 12px;color:#ededed;font-size:11px}.menu-side{display:flex;gap:13px;align-items:center}.menu-side svg{width:13px;height:13px}.menu-app{height:22px;width:27px;background:#ffffff19;border-radius:5px}.menu-app svg{width:14px;height:14px}.compact{position:absolute;right:0;top:35px;width:420px;height:705px}
+.compact .topbar{height:42px}.compact-inner{padding:16px 16px 0}.compact .day-heading h1{font-size:27px}.compact .day-heading p{margin-top:5px}.compact .week{margin-top:11px;padding-bottom:9px}.compact .day{min-height:43px;gap:3px}.compact .day strong{font-size:14px}
+.tabs{display:flex;gap:15px;border-bottom:1px solid #292929;margin:0 0 11px;height:33px}.tab{color:#aaa;padding:0 2px;height:33px;font-size:12px;font-weight:580;border-bottom:2px solid transparent}.tab.selected{border-color:#e6e6e6;color:#f4f4f4}
+.agenda-card{display:grid;grid-template-columns:45px 1fr 18px;align-items:center;gap:8px;min-height:50px;border-radius:8px;background:#171717;border:1px solid #252525;padding:7px 9px}.agenda-card .times{font-size:12px;font-weight:670}.agenda-card .times span{display:block;margin-top:3px;font-size:10px;font-weight:500;color:#aaa}.agenda-card .agenda-copy{border-left:2px solid var(--category);padding-left:9px;min-width:0}.agenda-copy .tiny{margin-top:3px}.agenda-gap{display:flex;align-items:center;gap:8px;color:#a0a0a0;font-size:10px;height:19px}.agenda-gap::before,.agenda-gap::after{content:"";height:1px;background:#242424;flex:1}.agenda-gap::before{flex:0 0 43px}
+.agenda-now{display:flex;align-items:center;gap:6px;height:20px;font-size:10px;font-weight:650;color:#efefef}.agenda-now i{border-top:1px solid #a9a9a9;flex:1}
+.editor-scene{width:580px;height:748px;position:relative;background:radial-gradient(ellipse at 50% 24%,#272727,#101010 72%);overflow:hidden}.editor-scene .compact{position:absolute;right:80px;top:22px;height:704px;opacity:.78}
+.scrim{position:absolute;inset:22px 80px;border-radius:13px;background:#0009}
+.sheet{position:absolute;top:112px;left:94px;width:392px;background:#171717;border:1px solid #424242;border-radius:13px;box-shadow:0 15px 45px #000c;overflow:hidden}
+.sheet-head{padding:17px 17px 13px;border-bottom:1px solid #2d2d2d;display:flex;align-items:center;justify-content:space-between}.sheet-head h2{font-size:20px}.sheet-body{padding:14px 17px 16px}.linked-task{background:#222;border:1px solid #303030;display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:8px;margin-bottom:16px}.linked-task strong{display:block;font-weight:650}.linked-task p{margin-top:4px}.linked-task .task-icon{width:25px;text-align:center;color:#d1d1d1}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{min-width:0}.field.wide{grid-column:1/-1}.field-label{margin:0 0 5px;font-size:11px;font-weight:650;color:#d0d0d0}.input{height:34px;width:100%;border:1px solid #393939;border-radius:7px;background:#222;padding:0 8px;justify-content:space-between;color:#efefef;text-align:left;font-size:12px}.input.focus{outline:1px solid #c5c5c5;outline-offset:1px}.input svg{width:13px;height:13px;color:#aaa}
+.schedule-preview{display:flex;align-items:center;gap:9px;padding:10px;margin-top:15px;background:#111;border:1px solid #292929;border-radius:8px;color:#eee}.schedule-preview svg{color:#a8a8a8;width:14px;height:14px}.schedule-preview .tiny{margin:3px 0 0}.sheet-footer{height:61px;padding:0 17px;display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid #303030}.cancel{height:32px;padding:0 12px;border:1px solid #393939;background:#222;border-radius:7px}
+/* Reference tokens and reusable native-control geometry. CSS pixels map to macOS points. */
+:root{--outside:#101010;--canvas:#090909;--panel:#080808;--rail:#101010;--column:#0d0d0d;--bar:#0e0e0e;--surface:#171717;--field:#222;--hover:#252525;--chip:#ededed;--on-chip:#121212;--control:#f4f4f4;--on-control:#0b0b0b;--stroke:#333;--input-stroke:#393939;--subtle:#aaa;--work:#87a9ff;--personal:#c3a0ff;--fitness:#80c7a7;--amber:#e6b869;--pink:#eda5c2;--cyan:#7cc8d6;--neutral:#a3a3a3}
+:root[data-theme=light]{color-scheme:light;color:#111;--outside:#e5e5e5;--canvas:#fff;--panel:#fff;--rail:#f2f2f2;--column:#fafafa;--bar:#f3f3f3;--surface:#f3f3f3;--field:#fff;--hover:#e4e4e4;--chip:#262626;--on-chip:#fff;--control:#151515;--on-control:#fff;--stroke:#c9c9c9;--input-stroke:#a6a6a6;--subtle:#535353;--muted:#535353;--line:#ddd;--work:#335ec3;--personal:#754ab3;--fitness:#257654;--amber:#885900;--pink:#a23d67;--cyan:#176c7b;--neutral:#747474}
+:root{background:var(--outside)}.panel{background:var(--panel);border-color:var(--stroke)}.topbar{background:var(--bar)}.rail{background:var(--rail)}.today-area{background:var(--canvas)}.tasks-area{background:var(--column)}.task-row,.agenda-card,.sheet{background:var(--surface);border-color:var(--line)}.linked-task,.input,.cancel{background:var(--field);border-color:var(--input-stroke);color:inherit}.nav-row.selected,.icon.active{background:var(--hover);color:inherit}.nav-row,.small,.icon,.filter,.day,.field-label,.tab.selected,.check,.agenda-now,.now time{color:inherit}.nav-row .count,.day span,.agenda-card .times span,.agenda-gap,.section-label,.hour,.task-row .more{color:var(--muted)}.primary{background:var(--control);color:var(--on-control)}.filter.selected,.day.selected{background:var(--chip);border-color:var(--chip);color:var(--on-chip)}.day.selected span{color:inherit;opacity:.76}.small,.icon.outline,.filter{border-color:var(--stroke)}.day:not(.selected),.schedule-preview{background:var(--bar);color:inherit}.block{background:color-mix(in srgb,var(--category) 7%,var(--surface));border-color:color-mix(in srgb,var(--category) 17%,var(--line));border-left-color:var(--category)}.block .check.done,.agenda-card .check.done,.task-row .check.done{background:var(--control);color:var(--on-control)}.now b{background:currentColor}.now i,.agenda-now i{border-color:currentColor}.hour i,.agenda-gap::before,.agenda-gap::after{border-color:var(--line);background:var(--line)}.tab.selected{border-color:currentColor}.sheet-head,.sheet-footer{border-color:var(--line)}.scrim,.scrim.fill{background:#0008}.actions .icon,.icon{min-width:28px;min-height:28px}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}.input.focus{outline-color:currentColor}
+.wrap{width:min(1152px,100%);margin:auto}.gallery #root{padding:20px 24px 34px}.gallery-banner{display:grid;gap:13px;max-width:1152px;margin:0 auto 16px}.gallery-head{display:flex;align-items:center;justify-content:space-between;gap:16px}.gallery-head h1{font-size:24px}.gallery-head p,.gallery-info p{margin-top:5px;line-height:1.4}.gallery-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gallery-nav select,.gallery-nav a{font:inherit;color:inherit;background:var(--field);border:1px solid var(--stroke);border-radius:8px;padding:8px;min-height:34px;text-decoration:none}.gallery-nav select{max-width:100%}.gallery-info{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}.gallery-info strong{white-space:nowrap}.preview-viewport{max-width:1152px;margin:auto;overflow:auto;padding-bottom:5px}.gallery .expanded{margin:6px auto 20px}.gallery .desktop,.gallery .editor-scene,.gallery .settings-scene,.gallery .feature-scene{margin:auto}.gallery .editor-scene,.gallery .settings-scene,.gallery .feature-scene{overflow:visible}.gallery [data-to],.gallery [data-action],.gallery button:enabled,.gallery select{cursor:pointer}
+.desktop.expanded-desktop{width:1152px;height:820px}.desktop.expanded-desktop .expanded{position:absolute;right:0;top:35px;margin:0;height:777px}.desktop.expanded-desktop .two-columns{width:832px}.two-columns .body{grid-template-columns:minmax(0,1fr) 310px}.two-columns .rail{display:none}.compact-inner{height:calc(100% - 42px);overflow:auto;scrollbar-width:thin}.compact-inner .tasks-area{padding:0;border:0;background:transparent}.compact-inner .tasks-area .filters{margin-bottom:12px}
+.feature-scene{width:660px;height:748px;position:relative;background:radial-gradient(ellipse at 50% 24%,#292929,var(--outside) 76%);overflow:hidden}.feature-scene .compact{right:120px;top:22px;height:704px}.feature-scene .scrim{inset:22px 120px}.feature-scene .sheet{left:134px;top:76px;width:392px;max-height:638px;display:flex;flex-direction:column}.feature-scene .sheet-body{overflow:auto}.feature-scene .sheet-footer{flex:none}.feature-scene .sheet.short-sheet{top:224px}.feature-scene .settings-window{margin-top:118px}.screen-intro{font-size:12px;line-height:1.45;color:var(--muted);margin:0 0 13px}.screen-intro:last-child{margin:0}.input input,.input select,.input textarea,input.input,select.input,textarea.input{font:inherit;color:inherit}.input textarea,textarea.input{min-height:56px;padding:8px;resize:vertical}.input[aria-invalid=true]{border-color:currentColor}.form-error{font-size:11px;line-height:1.4;margin-top:6px;color:inherit}.form-error::before{content:"ⓘ ";font-weight:700}.form-error.bar{background:var(--bar);border:1px solid var(--stroke);border-radius:8px;padding:10px;margin-top:0;margin-bottom:13px}.field{display:block}.field-label{display:block}.field .input{display:flex}.field input.input,.field textarea.input,.field select.input{display:block}.input-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.subsection{grid-column:1/-1;border-top:1px solid var(--line);margin-top:2px;padding-top:10px}.field-title{font-size:12px;font-weight:650;margin-bottom:9px}.sheet-footer .primary{min-width:74px}.sheet-footer .cancel{min-width:60px}.status-mark{font-size:13px;font-weight:650}
+.settings-scene{width:660px;height:620px;padding-top:82px;background:var(--outside)}.settings-window{width:520px;margin:auto;background:var(--panel);border:1px solid var(--stroke);border-radius:13px;overflow:hidden;box-shadow:0 18px 40px #0005}.window-title{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line);font-weight:650}.settings-body{padding:20px}.settings-body h1{font-size:23px;margin:0 0 15px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.setting-row:last-child{border:0;padding-bottom:2px}.setting-row p{margin-top:5px;line-height:1.35}.setting-row strong{font-weight:650}.setting-row .input{width:auto;min-width:104px}.setting-value{display:grid;gap:5px;justify-items:end;font-size:12px}.setting-value button{white-space:normal}.switch{width:38px;height:22px;border-radius:15px;border:1px solid var(--stroke);background:var(--field);justify-content:start;padding:2px}.switch::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--muted)}.switch[aria-checked=true]{background:var(--control);justify-content:end}.switch[aria-checked=true]::before{background:var(--on-control)}
+.planner-overflow,.status-dropdown,.row-menu{position:absolute;z-index:6;background:var(--bar);border:1px solid var(--stroke);border-radius:9px;box-shadow:0 9px 22px #0007;padding:5px;width:194px}.status-dropdown{right:99px;top:28px}.planner-overflow{right:34px;top:78px}.row-menu{top:306px;right:133px}.menu-row{display:flex;width:100%;min-height:29px;justify-content:flex-start;border-radius:5px;padding:0 8px;text-align:left;color:inherit}.menu-row:hover,.menu-row:focus-visible{background:var(--hover)}.menu-row kbd{margin-left:auto;color:var(--muted);font:inherit;font-size:11px}.menu-divider{border-top:1px solid var(--line);margin:4px 3px}
+.path{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}.empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:72px 16px;color:var(--muted)}.empty svg{width:24px;height:24px}.empty h2{font-size:15px;color:inherit}.empty .small,.empty .primary{margin-top:7px}.list-stack{display:grid;gap:7px;margin-top:15px}.list-stack .task-row{margin:0}.list-chip{display:inline-flex;align-items:center;gap:4px;background:var(--field);border:1px solid var(--stroke);padding:2px 5px;border-radius:5px}.inline-row{position:relative;max-width:100%}.list-actions{display:flex;gap:6px}.section-title{font-size:12px;font-weight:650;margin:16px 0 7px}.group-date{font-size:12px;font-weight:650;margin:17px 0 8px}.month{margin-top:13px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.month>span{text-align:center;color:var(--muted);font-size:10px;padding:8px 0}.month button{display:grid;align-content:center;justify-items:center;min-height:45px;border-radius:7px;border:1px solid var(--line);background:var(--bar);font-size:13px;gap:3px}.month button i{height:4px;width:4px;border-radius:50%;background:currentColor}.month button.selected{background:var(--chip);color:var(--on-chip)}.month button.outside{color:var(--muted);background:transparent;border-color:transparent}.swatches{display:flex;gap:7px}.swatch{width:33px;height:32px;border-radius:7px;border:1px solid var(--stroke);color:inherit;background:var(--bar)}.swatch.on{outline:1px solid currentColor}.swatch .dot{width:13px;height:13px}.amber{--category:var(--amber)}.pink{--category:var(--pink)}.cyan{--category:var(--cyan)}.sort-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line);height:43px}.sort-row .icon{margin-left:4px}.grip{letter-spacing:-1px;color:var(--muted)}
+.timeline-hint{position:absolute;z-index:4;left:61px;right:8px;padding:5px 9px;background:var(--panel);border:1px dashed currentColor;border-radius:8px;font-size:11px}.timeline-hint strong{display:block;margin-bottom:3px}.block.preview{border:1px dashed currentColor;border-left:3px solid var(--category);opacity:.96}.handle{position:absolute;width:34px;height:4px;left:calc(50% - 17px);border-radius:3px;background:currentColor}.handle.start{top:2px}.handle.end{bottom:2px}.lane{position:absolute;left:54px;right:0;height:51px;display:flex;align-items:stretch;gap:3px}.lane-card{min-width:0;flex:1;background:color-mix(in srgb,var(--category) 7%,var(--surface));border:1px solid var(--line);border-left:3px solid var(--category);border-radius:7px;font-weight:650;display:grid;justify-items:start;align-content:center;text-align:left;white-space:normal;padding:7px}.timeline-chip{position:absolute;left:54px;z-index:4;background:var(--field);border:1px solid var(--stroke);border-radius:6px;min-height:24px;padding:0 7px}.continuation{font-weight:600;color:var(--muted);font-size:11px}.stage-note{position:absolute;right:12px;bottom:12px;font-size:11px;color:var(--muted)}
+@media (max-width:700px){.gallery #root{padding:14px 12px}.gallery-head{align-items:flex-start}.gallery-head p{max-width:34ch}.gallery-info{flex-wrap:wrap}.gallery-info p{margin:0}}
+.agenda-current{position:relative;color:inherit;display:grid;grid-template-columns:42px auto 1fr}.agenda-current::before{content:none}.agenda-current::after{background:currentColor;opacity:.65}.agenda-current span{color:var(--muted)}.agenda-card .icon,.block .icon{width:25px;height:25px}.agenda-card .icon svg,.block .icon svg{width:14px;height:14px}.agenda-card>.icon{justify-self:center}
+
+</style>
+<div id="root"></div>
+<script>
+const glyphs={
+ checklist:'<path d="m3 6 1.5 1.5L7 5m-4 7 1.5 1.5L7 11m-4 7 1.5 1.5L7 17M10 6h10m-10 6h10m-10 6h10"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="m14 6-6 6 6 6"/>', right:'<path d="m10 6 6 6-6 6"/>',
+ down:'<path d="m6 9 6 6 6-6"/>', x:'<path d="m6 6 12 12M18 6 6 18"/>', calendar:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h3"/>', upcoming:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+ grid:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M9 10v10m6-10v10M4 15h16"/>', inbox:'<path d="M5 5h14l2 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5zm-2 8h5l2 3h4l2-3h5"/>',
+ split:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14m3-11h.01m0 4h.01m0 4h.01"/>', collapse:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14m-7-7h4m-2-2 2 2-2 2"/>',
+ pin:'<path d="m14 4 6 6-3 1-3 4-1 3-7-7 3-1 4-3zm-4 11-5 5"/>', check:'<path d="m5 12 4 4L19 6"/>', ellipsis:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', sliders:'<path d="M4 7h16M4 17h16M8 4v6m8 4v6"/>',
+ high:'<path d="m7 14 5-5 5 5m-10-4 5-5 5 5"/>', medium:'<path d="M7 12h10"/>', low:'<path d="m7 10 5 5 5-5"/>', wifi:'<path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0m-3 3h.01"/>', battery:'<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4M5 10h12v4H5z" fill="currentColor"/>'
+};
+const svg=(id)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[id]+'</svg>';
+const icon=(g,n,cl='')=>'<button class="icon '+cl+'" aria-label="'+n+'">'+svg(g)+'</button>';
+const check=(done)=>'<button class="check '+(done?'done':'')+'" aria-label="'+(done?'Reopen task':'Complete task')+'">'+(done?svg('check'):'')+'</button>';
+const labels={work:'Work',personal:'Personal',fitness:'Fitness',neutral:''};
+const dot=(c)=>'<i class="dot '+c+'"></i>';
+const entries=[
+ {name:'Morning run',start:'08:00',end:'08:30',duration:'30 min',c:'fitness',y:19,h:28,done:true},
+ {name:'Product review',start:'09:00',end:'10:00',duration:'1 h',c:'work',y:76,h:56,event:true},
+ {name:'Outline landing page',start:'10:30',end:'12:00',duration:'1 h 30 min',c:'work',y:161.5,h:85},
+ {name:'Lunch',start:'12:30',end:'13:15',duration:'45 min',c:'neutral',y:275.5,h:42,event:true},
+ {name:'Call Mom',start:'14:00',end:'14:30',duration:'30 min',c:'personal',y:361,h:28},
+ {name:'Pilates',start:'15:30',end:'16:15',duration:'45 min',c:'fitness',y:446.5,h:42,event:true}
+];
+const tasks=[
+ ['Book a doctor','30 min','personal','high'],['Send homepage notes','45 min','work','high'],
+ ['Write the blog post','1 h','work','medium'],['Pick up prescription','20 min','personal','medium'],
+ ['Plan weekend hike','30 min','fitness','low'],['Tidy the closet','45 min','personal','low']
+];
+const week=()=>'<div class="week">'+['Mon,30','Tue,1','Wed,2','Thu,3','Fri,4','Sat,5','Sun,6'].map((x,i)=>{const [day,n]=x.split(',');return '<button class="day '+(i===1?'selected':'')+'"><span>'+day+'</span><strong>'+n+'</strong></button>'}).join('')+'</div>';
+const panelHeader=(expand)=>'<header class="topbar"><span class="brand">To-Do List</span><div class="actions">'+icon('pin','Keep Open')+icon(expand?'collapse':'split',expand?'Collapse planner':'Expand planner')+icon('ellipsis','Planner options')+icon('x','Close planner')+'</div></header>';
+const dayHeading=(compact)=>'<div class="day-heading"><div><h1>Today</h1><p class="subtle">'+(compact?'Tuesday, Dec 1':'Tuesday, December 1')+' · 5 h planned</p></div><div class="day-controls">'+(compact?'':'<button class="small">Today</button>')+icon('left','Previous day','outline')+icon('right','Next day','outline')+'</div></div>';
+const newTask=()=>'<button class="primary">'+svg('plus')+' New Task</button>';
+const taskList=(selected='All',items=tasks)=>{
+ const selectedKey=Object.keys(labels).find(key=>labels[key]===selected);
+ const visible=selected==='All'?items:items.filter(task=>task[2]===selectedKey);
+ const filters=[['All',items.length],...Object.entries(labels).filter(([key])=>key!=='neutral').map(([key,label])=>[label,items.filter(task=>task[2]===key).length])];
+ return '<section class="tasks-area"><div class="task-heading"><div><h2>Tasks</h2><p class="subtle">'+visible.length+' without a time</p></div>'+newTask()+'</div><div class="filters">'+filters.map(([label,count])=>'<button data-filter="'+label+'" class="filter '+(label===selected?'selected':'')+'">'+label+' '+count+'</button>').join('')+'</div>'+['high','medium','low'].map(p=>{
+  const rows=visible.filter(task=>task[3]===p);
+  return rows.length?'<div class="priority section-label">'+svg(p)+p+' priority</div>'+rows.map(([name,duration,c])=>taskRow(name,duration+' · '+labels[c],c)).join(''):'';
+ }).join('')+'</section>';
+};
+const rail=()=>'<nav class="rail">'+[['calendar','Today','6'],['upcoming','Upcoming',''],['grid','Calendar',''],['inbox','Inbox','0']].map(([g,n,c],i)=>'<button class="nav-row '+(i===0?'selected':'')+'">'+svg(g)+n+(c?'<span class="count">'+c+'</span>':'')+'</button>').join('')+'<div class="rail-divider"></div><div class="list-head section-label">Lists <button aria-label="New List">'+svg('plus')+'</button></div>'+[['work',3],['personal',4],['fitness',1]].map(([c,n])=>'<button class="nav-row">'+dot(c)+labels[c]+'<span class="count">'+n+'</span></button>').join('')+'<div class="rail-footer"><button class="nav-row">'+svg('sliders')+'Settings</button></div></nav>';
+const times=(e)=>e.start+'–'+e.end;
+const minuteAt=(time)=>{const [h,m]=time.split(':').map(Number);return h*60+m};
+const dayY=(time)=>19+(minuteAt(time)-8*60)*56/60;
+const blockHTML=(e,preview=false,handles=false)=>{
+ const start=dayY(e.start);
+ const end=dayY(e.end);
+ const short=end-start<34;
+ return '<div class="block '+e.c+' '+(short?'short':'tall')+(preview?' preview':'')+'" data-entry="'+e.name+'" style="top:'+start+'px;height:'+(end-start)+'px">'+(handles?'<span class="handle start"></span><span class="handle end"></span>':'')+'<div class="block-copy"><strong>'+e.name+'</strong><span class="tiny">'+times(e)+(!short?' · '+(labels[e.c]||'Event'):'')+'</span></div>'+(preview?'':e.event?routeIcon('calendar','Event actions','event-menu'):check(e.done))+'</div>';
+};
+const axis=(items=entries,extra='')=>'<div class="timeline num">'+Array.from({length:10},(_,i)=>'<div class="hour" style="top:'+(19+56*i)+'px"><time>'+String(i+8).padStart(2,'0')+':00</time><i></i></div>').join('')+items.map(e=>blockHTML(e,e.preview,e.handles)).join('')+extra+'<div class="now" style="top:'+(dayY('10:27')-6)+'px"><time>10:27</time><b></b><i></i></div></div>';
+const agendaCard=(e)=>'<article class="agenda-card '+e.c+'"><div class="times num">'+e.start+'<span>'+e.end+'</span></div><div class="agenda-copy"><strong>'+e.name+'</strong><p class="tiny">'+e.duration+(labels[e.c]?' · '+labels[e.c]:' · Event')+'</p></div>'+(e.event?svg('calendar'):check(e.done))+'</article>';
+const gap=(s)=>'<div class="agenda-gap">'+s+' free</div>';
+const agenda=()=>gap('1 h')+agendaCard(entries[0])+gap('30 min')+agendaCard(entries[1])+'<div class="agenda-gap agenda-current"><time class="num">10:27</time><span>30 min free</span></div>'+agendaCard(entries[2])+gap('30 min')+agendaCard(entries[3])+gap('45 min')+agendaCard(entries[4])+gap('1 h')+agendaCard(entries[5])+gap('3 h 45 min');
+const compact=()=>'<div class="panel compact">'+panelHeader(false)+'<div class="compact-inner">'+dayHeading(true)+week()+'<div class="tabs"><button class="tab selected">Today</button><button class="tab">Tasks · 6</button><div style="flex:1"></div><div style="margin-top:-4px">'+newTask()+'</div></div>'+agenda()+'</div></div>';
+const desktop=()=>'<div class="desktop"><div class="menubar"><div class="menu-side"><span style="font-size:12px;font-weight:650">Finder</span><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div><div class="menu-side"><button class="menu-app" aria-label="To-Do List">'+svg('checklist')+'</button>'+svg('wifi')+svg('battery')+'<span>Tue Dec 1 &nbsp;10:27</span></div></div>'+compact()+'</div>';
+const expanded=()=>'<div class="panel expanded">'+panelHeader(true)+'<div class="body">'+rail()+'<section class="today-area">'+dayHeading(false)+week()+axis()+'</section>'+taskList()+'</div></div>';
+const editor=()=>'<div class="editor-scene">'+compact()+'<div class="scrim"></div><section class="sheet"><header class="sheet-head"><h2>Schedule task</h2>'+icon('x','Close schedule')+'</header><div class="sheet-body"><div class="linked-task"><span class="task-icon">'+svg('checklist')+'</span><div><strong>Write the blog post</strong><p class="tiny dots">'+dot('work')+'Work · 1 h estimate</p></div></div><div class="form-grid"><div class="field wide"><p class="field-label">Date</p><button class="input"><span>Tuesday, December 1, 2026</span>'+svg('calendar')+'</button></div><div class="field"><p class="field-label">Start time</p><button class="input focus"><span class="num">16:30</span>'+svg('upcoming')+'</button></div><div class="field"><p class="field-label">Duration</p><button class="input"><span>1 hour</span>'+svg('down')+'</button></div></div><div class="schedule-preview">'+svg('calendar')+'<div><strong class="num">16:30–17:30</strong><p class="tiny">Available on this day</p></div></div></div><footer class="sheet-footer"><button class="cancel">Cancel</button><button class="primary">Schedule</button></footer></section></div>';
+const escapeHTML = (value) => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const button = (label,to,kind='small',g='') => '<button class="'+kind+'"'+(to?' data-to="'+to+'"':'')+'>'+(g?svg(g):'')+label+'</button>';
+const routeIcon = (g,label,to,kind='') => icon(g,label,kind).replace('<button ','<button data-to="'+to+'" ');
+const menuItem = (label,to,shortcut='') => '<button class="menu-row" role="menuitem" data-to="'+to+'">'+label+(shortcut?'<kbd>'+shortcut+'</kbd>':'')+'</button>';
+const menuRule = '<div class="menu-divider"></div>';
+const title = (name,detail='',accessories='') => '<div class="day-heading"><div><h1>'+name+'</h1>'+(detail?'<p class="subtle">'+detail+'</p>':'')+'</div><div class="day-controls">'+accessories+'</div></div>';
+const empty = (name,detail,to='',label='',g='checklist') => '<section class="empty">'+svg(g)+'<h2>'+name+'</h2><p>'+detail+'</p>'+(to?button(label,to,'primary','plus'):'')+'</section>';
+const tabs = (active='Today',count=6) => '<div class="tabs">'+button('Today','edge','tab '+(active==='Today'?'selected':''))+button('Tasks · '+count,'compact-tasks','tab '+(active==='Tasks'?'selected':''))+'<div style="flex:1"></div><div style="margin-top:-4px">'+button('New Task','new-task','primary','plus')+'</div></div>';
+const selectedHeader = (active) => panelHeader(false).replace('aria-label="Keep Open"',active?'aria-label="Keep Open" aria-pressed="true"':'aria-label="Keep Open" aria-pressed="false"').replace('class="icon " aria-label="Keep Open"','class="icon '+(active?'active':'')+'" aria-label="Keep Open"');
+const compactContent = (content,active=false) => '<div class="panel compact">'+selectedHeader(active)+'<div class="compact-inner">'+content+'</div></div>';
+const desktopWith = (content, extra='') => desktop().replace(compact(),content).replace(/<\/div>$/,extra+'</div>');
+const wideDesktop = (content,extra='') => desktopWith(content,extra).replace('class="desktop"','class="desktop expanded-desktop"');
+const simpleAgenda = () => dayHeading(true)+week()+tabs()+agenda();
+const compactTasks = (filter='All',done=false,showMenu=false) => desktopWith(compactContent(title('Tasks','Tuesday, December 1')+tabs('Tasks')+taskList(filter).replace(/<div class="task-heading">.*?<div class="filters">/,'<div class="filters">')+(done?'<p class="section-title">Completed</p>'+taskRow('Morning run','08:00–08:30','fitness',{done:true}):'')),showMenu?'<div class="row-menu" role="menu">'+menuItem('Edit Task…','edit-task')+menuItem('Schedule…','editor')+menuRule+menuItem('Delete Task…','delete-task')+'</div>':'');
+const wrapModal = (inner,short=false,template='today') => '<div class="feature-scene">'+(template==='tasks'?compactContent(title('Tasks','Tuesday, December 1')+tabs('Tasks')+taskList().replace(/<div class="task-heading">.*?<div class="filters">/,'<div class="filters">')):compact())+'<div class="scrim"></div>'+inner.replace('class="sheet"','class="sheet'+(short?' short-sheet':'')+'"')+'</div>';
+const sheet = (name,body,primary='Save',next='edge',back='edge',cancel='Cancel') => '<section class="sheet" role="dialog" aria-label="'+name+'"><header class="sheet-head"><h2>'+name+'</h2>'+routeIcon('x','Close',back)+'</header><div class="sheet-body">'+body+'</div><footer class="sheet-footer">'+button(cancel,back,'cancel')+button(primary,next,'primary')+'</footer></section>';
+const form = (fields) => '<div class="form-grid">'+fields+'</div>';
+const field = (name, content, wide=false, error='') => '<label class="field'+(wide?' wide':'')+'"><span class="field-label">'+name+'</span>'+content+(error?'<p class="form-error">'+error+'</p>':'')+'</label>';
+const input = (value='',placeholder='',attr='') => '<input class="input" value="'+escapeHTML(value)+'" placeholder="'+escapeHTML(placeholder)+'" '+attr+'>';
+const choice = (values, current) => '<select class="input">'+values.map(value=>'<option'+(value===current?' selected':'')+'>'+value+'</option>').join('')+'</select>';
+const durationText = minutes => {
+ const hours=Math.floor(minutes/60);
+ const remainder=minutes%60;
+ return hours?(remainder?hours+' h '+remainder+' min':hours===1?'1 hour':hours+' hours'):remainder+' min';
+};
+const durationChoices=(current,optional=false)=>choice([...(optional?['None']:[]),...Array.from({length:288},(_,i)=>durationText((i+1)*5))],current);
+const textarea = (value='') => '<textarea class="input" placeholder="Optional">'+escapeHTML(value)+'</textarea>';
+const errorBar = (copy) => '<p class="form-error bar" role="status">'+copy+'</p>';
+const taskRow = (name,detail,c,options={}) => '<article class="task-row inline-row">'+(options.event?svg('calendar'):check(options.done===true))+'<div class="task-copy"><strong>'+name+'</strong><div class="task-meta tiny">'+(c&&c!=='neutral'?dot(c):'')+detail+'</div>'+(options.chip?'<div class="task-meta tiny"><span class="list-chip">'+svg('upcoming')+options.chip+'</span></div>':'')+'</div>'+routeIcon('ellipsis','Task options',options.menu||(options.event?'event-menu':'task-menu'),'more')+'</article>';
+const notice = (name,copy,primary,next,back='edge',cancel='Cancel') => wrapModal(sheet(name,'<p class="screen-intro">'+copy+'</p>',primary,next,back,cancel),true);
+const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const settings = (status='On',theme='Dark',edge=true,error=false) => {
+ const toggle = (label,on,to) => '<button class="switch" role="switch" aria-label="'+label+'" aria-checked="'+on+'" data-to="'+to+'"></button>';
+ const loginControl = status==='Approval required'?'<div class="setting-value"><span>'+status+'</span>'+button('Open Login Items Settings','system-login')+'</div>':status==='Unavailable'?'<div class="setting-value"><span>'+status+'</span>'+button('Retry','settings')+'</div>':toggle('Open at Login',status==='On',status==='On'?'settings-before':'settings');
+ return '<div class="settings-scene"><section class="settings-window" aria-label="To-Do List Settings"><header class="window-title"><span>To-Do List</span><span>Settings</span>'+routeIcon('x','Close Settings','edge')+'</header><div class="settings-body">'+(error?errorBar('Couldn’t update Open at Login. Try again.'):'' )+
+ '<div class="setting-row"><div><strong>Theme</strong><p class="tiny">Applies to the planner and Settings.</p></div><label><select class="input" aria-label="Theme" data-theme-select>'+['Dark','Light','System'].map(t=>'<option'+(theme===t?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
+ '<div class="setting-row"><div><strong>Reveal at right edge</strong><p class="tiny">Open the planner when the pointer rests at the right edge.</p></div>'+toggle('Reveal at right edge',edge,edge?'settings-off':'settings')+'</div>'+
+ '<div class="setting-row"><div><strong>Open at Login</strong><p class="tiny">Start quietly when you sign in to macOS.</p></div>'+loginControl+'</div>'+
+ '<div class="setting-row"><div><strong>Planner data</strong><p class="tiny">Tasks and events are stored on this Mac.</p></div>'+button('Reveal Data Folder','data-folder')+'</div></div></section></div>';
+};
+const menu = () => desktopWith('', '<div class="status-dropdown" role="menu">'+menuItem('Open Planner','edge')+menuItem('New Task','new-task','⌘N')+menuItem('Settings…','settings','⌘,')+menuRule+menuItem('Quit To-Do List','quit','⌘Q')+'</div>');
+const overflow = (navigate=false) => (navigate?wideDesktop:desktopWith)(navigate?expanded().replace('panel expanded','panel expanded two-columns'):compact(),'<div class="planner-overflow" role="menu">'+(navigate?'':menuItem('New Event','new-event','⇧⌘N')+menuRule)+menuItem('Today','edge')+menuItem('Upcoming','upcoming')+menuItem('Calendar','calendar')+menuItem('Inbox','inbox')+menuRule+menuItem('Work','list')+menuItem('New List…','new-list')+menuItem('Reorder Lists…','reorder-lists')+menuRule+menuItem('Settings…','settings','⌘,')+menuItem('Quit To-Do List','quit','⌘Q')+'</div>');
+const upcoming = () => desktopWith(compactContent(title('Upcoming','December 1–14')+
+ '<p class="group-date">Today · Tuesday, December 1</p>'+taskRow('Outline landing page','10:30–12:00 · Work · Due today','work')+taskRow('Call Mom','14:00–14:30 · Personal','personal')+
+ '<p class="group-date">Tomorrow · Wednesday, December 2</p>'+taskRow('Send homepage notes','Due tomorrow · Work','work')+taskRow('Dentist appointment','17:30–17:50 · Personal · Event','personal',{event:true})+
+ '<p class="group-date">Friday, December 4</p>'+taskRow('Weekly review','Due December 4 · Work · Repeats weekly','work')));
+const month = (previous=false) => desktopWith(compactContent(title('Calendar',previous?'November 2026':'December 2026',button('Today','edge')+routeIcon('left','Previous month','calendar-prev','outline')+routeIcon('right','Next month','calendar','outline'))+
+ '<div class="month">'+days.map(d=>'<span>'+d+'</span>').join('')+Array.from({length:previous?42:35},(_,i)=>{
+ const date=previous?i-5:i; const limit=previous?30:31; const number=date<1?(previous?31+date:30+date):date>limit?date-limit:date;
+ return '<button class="'+(date<1||date>limit?'outside':date===1&&!previous?'selected':'')+'" data-to="'+(date===1&&!previous?'edge':'other-day')+'">'+number+([1,2,4,8,11,14,17,22].includes(date)?'<i></i>':'')+'</button>';
+ }).join('')+'</div>'));
+const listView = (inbox=false,completed=false) => desktopWith(compactContent(title(inbox?'Inbox':'Work',inbox?'0 open tasks':'3 open tasks',button('New Task','new-task','primary','plus')+(inbox?'':routeIcon('ellipsis','List options','list-menu','outline')))+
+ (inbox?empty('Inbox is empty','Tasks without a list appear here.','new-task','New Task','inbox'):'<div class="list-stack">'+
+ taskRow('Send homepage notes','Work · High · Due tomorrow','work')+taskRow('Outline landing page','Work · Medium','work',{chip:'Today · 10:30–12:00',menu:'scheduled-menu'})+taskRow('Write the blog post','Work · Medium · Overdue','work')+
+ '</div><p class="section-title">'+button(completed?'Hide Completed':'Show Completed',completed?'list':'completed')+'</p>'+
+ (completed?taskRow('Review launch checklist','Work · Completed','work',{done:true}):''))));
+const otherDay = (blank=false) => desktopWith(compactContent(title(blank?'Today':'Thursday, December 3',blank?'Tuesday, December 1 · 0 min planned':'0 min planned',button('Today','edge')+routeIcon('left','Previous day','edge','outline')+routeIcon('right','Next day','other-day','outline'))+
+ week().replace(blank?'__':'class="day selected"','class="day"').replace(blank?'__':'class="day "><span>Thu','class="day selected"><span>Thu')+tabs('Today',blank?0:6)+empty('No time blocks',blank?'Schedule a task or add an event to plan your day.':'07:00–20:00 is free.','new-event','New Event','calendar')));
+function taskEditor(kind='new') {
+ const editing=['edit','failure'].includes(kind); const repeating=kind==='recurring'; const failure=kind==='failure'; const invalid=kind==='invalid';
+ return wrapModal(sheet(editing?'Edit Task':'New Task',(failure?errorBar('Couldn’t save this task. Your changes are still here.'):'' )+form(
+ field('Title',input(repeating?'Weekly review':editing?'Write the blog post':'','Task name',invalid?'aria-invalid="true"':''),true,invalid?'Enter a task title.':'')+
+ field('List',choice(['Inbox','Work','Personal','Fitness'],editing||repeating?'Work':'Inbox'))+field('Priority',choice(['High','Medium','Low'],'Medium'))+
+ field('Estimate',durationChoices(editing?'1 hour':'None',true))+
+ (repeating?field('Repeats',choice(['Never','Daily','Weekly'],'Weekly')):field('Due date',input(editing?'Nov 30, 2026':'','None')))+
+ field('Notes',textarea(editing?'Draft the first section and add sources.':''),true)+
+ (repeating?'<div class="subsection"><p class="field-title">Repeat schedule</p>'+form(field('Every',input('1 week'))+field('Starts',input('Dec 4, 2026'))+field('Ends',input('','Never'),true))+'</div>':!editing?field('Repeats','<select class="input" data-repeat-select><option>Never</option><option>Daily</option><option>Weekly</option></select>',true):'')
+ ),failure?'Retry':'Save',kind==='new'?'invalid-task':'compact-tasks','compact-tasks'),false,'tasks');
+}
+function eventEditor(edit=false,dst=false) {
+ return wrapModal(sheet(edit?'Edit Event':'New Event',form(field('Title',input(edit?'Product review':'','Event name'),true)+
+ field('Date',input(dst?'Mar 8, 2026':'Dec 1, 2026'))+field('Start time',input(dst?'02:30':edit?'09:00':'16:30','',dst?'aria-invalid="true"':''),false,dst?'This time doesn’t exist on this date.':'')+
+ field('Duration',durationChoices(edit?'1 hour':'30 min'))+
+ field('List',choice(['None','Work','Personal','Fitness'],edit?'Work':'None'))+field('Notes',textarea(edit?'Bring the updated timeline.':''),true)), 'Save','expanded','expanded'));
+}
+const taskSummary = (name,duration='1 h estimate') => '<div class="linked-task"><span class="task-icon">'+svg('checklist')+'</span><div><strong>'+name+'</strong><p class="tiny dots">'+dot('work')+'Work · '+duration+'</p></div></div>';
+const scheduleFields = (date,start,duration) => form(field('Date',input(date),true)+field('Start time',input(start))+field('Duration',durationChoices(duration)));
+const intervalPreview = (time,detail) => '<div class="schedule-preview">'+svg('calendar')+'<div><strong class="num">'+time+'</strong><p class="tiny">'+detail+'</p></div></div>';
+const schedule = (kind='new') => {
+ const overlap=kind==='overlap'; const edit=kind==='edit'; const extra=kind==='extra';
+ const date='Tuesday, December 1, 2026'; const start=overlap?'11:00':edit?'10:30':'16:30';
+ return wrapModal(sheet(edit?'Edit Time Block':extra?'Add Another Block':'Schedule Task',taskSummary(edit||extra?'Outline landing page':'Write the blog post',edit||extra?'1 h 30 min estimate':'1 h estimate')+
+ scheduleFields(date,start,edit?'1 h 30 min':'1 hour')+intervalPreview(overlap?'11:00–12:00':edit?'10:30–12:00':'16:30–17:30',overlap?'Overlaps Outline landing page':'Available on this day'),edit?'Save':'Schedule',edit||extra?'list':'scheduled','edge'),false,'today');
+};
+const recurrenceScope = () => wrapModal(sheet('Edit Repeating Task','<p class="screen-intro">Weekly review repeats every Friday.</p><div class="list-stack">'+button('Edit this task','edit-task')+button('Edit series details','series-details')+button('End repeat…','end-repeat')+'</div>','Done','upcoming','upcoming'),true);
+const series = () => wrapModal(sheet('Edit Series Details',errorBar('Applies to incomplete occurrences after December 1.')+form(field('Title',input('Weekly review'),true)+field('List',choice(['Inbox','Work','Personal','Fitness'],'Work'))+field('Priority',choice(['High','Medium','Low'],'Medium'))+field('Estimate',durationChoices('30 min',true))+field('Notes',textarea(''),true)), 'Save','upcoming','repeat-scope'));
+const listEditor = (edit=false,invalid=false) => wrapModal(sheet(edit?'Edit List':'New List',form(field('Name',input(edit||invalid?'Work':'','List name',invalid?'aria-invalid="true"':''),true,invalid?'A list named Work already exists.':'')+
+ '<div class="field wide"><p class="field-label">Color</p><div class="swatches" role="group" aria-label="List color">'+[['work','Blue'],['fitness','Green'],['amber','Amber'],['personal','Violet'],['pink','Pink'],['cyan','Cyan']].map(([c,label],index)=>'<button class="swatch '+(!index?'on':'')+'" aria-label="'+label+'" aria-pressed="'+(!index)+'" data-action="swatch">'+dot(c)+'</button>').join('')+'</div></div>'),'Save','list','list'),true);
+const reorder = () => wrapModal(sheet('Reorder Lists','<p class="screen-intro">Drag lists or use the arrow buttons to change their order.</p><div data-sort>'+['work','personal','fitness'].map(c=>'<div class="sort-row"><span class="dots"><span class="grip">⠿</span>'+dot(c)+labels[c]+'</span><span>'+icon('left','Move '+labels[c]+' up').replace('class="icon ','data-action="up" style="transform:rotate(90deg)" class="icon ')+icon('right','Move '+labels[c]+' down').replace('class="icon ','data-action="down" style="transform:rotate(90deg)" class="icon ')+'</span></div>').join('')+'</div>','Done','list','list'),true);
+const itemMenu = (type) => {
+ const contents={scheduled:menuItem('Edit Time Block…','edit-block')+menuItem('Add Another Block…','another-block')+menuItem('Unschedule block','unscheduled')+menuRule+menuItem('Edit Task…','edit-task')+menuItem('Delete Task…','delete-task'),
+ event:menuItem('Edit Event…','edit-event')+menuItem('Delete Event…','delete-event'),
+ list:menuItem('Edit List…','edit-list')+menuItem('Reorder Lists…','reorder-lists')+menuRule+menuItem('Delete List…','delete-list'),
+ interval:menuItem('New Task','new-task')+menuItem('New Event','new-event')};
+ const background=type==='list'||type==='scheduled'?listView():desktop();
+ return background.replace(/<\/div>$/,'<div class="planner-overflow" role="menu">'+contents[type]+'</div></div>');
+};
+const scheduledResult = () => {
+ const block={name:'Write the blog post',start:'16:30',end:'17:30',c:'work'};
+ const remaining=tasks.filter(row=>row[0]!==block.name);
+ return wideDesktop(expanded().replace(axis(),axis([...entries,block]))
+ .replace('5 h planned','6 h planned')
+ .replace(taskList(),taskList('All',remaining)));
+};
+const listDeleted = () => desktopWith(compactContent(title('Inbox','3 open tasks',button('New Task','new-task','primary','plus'))+
+ '<div class="list-stack">'+taskRow('Send homepage notes','High · Due tomorrow')+taskRow('Outline landing page','Medium','neutral',{chip:'Today · 10:30–12:00'})+taskRow('Write the blog post','Medium · Overdue')+'</div>'));
+const dataRoot = '~/Library/Containers/&lt;bundle identifier&gt;/Data/Library/Application Support/To-Do List/';
+const osPanel = (name,body,back='settings') => '<div class="settings-scene"><section class="settings-window"><header class="window-title"><span>'+name+'</span>'+routeIcon('x','Close','settings')+'</header><div class="settings-body">'+body+'<div style="margin-top:16px">'+button('Back to Settings',back)+'</div></div></section></div>';
+const timelineState = (variant) => {
+ let html=axis();
+ const overlay = (part) => {html=html.replace(/<\/div>$/,part+'</div>')};
+ switch(variant) {
+  case 'drag': html=axis([...entries,{name:'Write the blog post',start:'16:30',end:'17:30',c:'work',preview:true}]); break;
+  case 'move': html=axis(entries.map((e,index)=>index===2?{...e,start:'10:45',end:'12:15',preview:true}:e)); overlay('<div class="timeline-hint" style="top:117px"><strong>Move time block</strong>10:45–12:15 · 1 h 30 min</div>'); break;
+  case 'resize': html=axis(entries.map((e,index)=>index===2?{...e,end:'12:30',handles:true}:e)); overlay('<div class="timeline-hint" style="top:117px"><strong>Resize time block</strong>10:30–12:30 · 2 h</div>'); break;
+  case 'overlap': {
+   html=axis(entries.filter((_,i)=>i!==2&&i!==4));
+   const lanes=[['Outline landing page','12:00','work'],['Call Mom','11:00','personal'],['Planning session','11:30','work']];
+   overlay('<div class="lane" style="top:'+dayY('10:30')+'px;height:84px">'+lanes.map(([name,end,c])=>'<button class="lane-card '+c+'" style="height:'+(dayY(end)-dayY('10:30'))+'px" data-to="overlap-list">'+name+'<span class="tiny">10:30–'+end+'</span></button>').join('')+'</div><button class="timeline-chip" data-to="overlap-list" style="left:auto;right:0;top:134px">+1 overlapping event</button>');
+   break;
+  }
+  case 'overnight': html='<div class="timeline num">'+[22,23,24].map((h,i)=>'<div class="hour" style="top:'+(19+56*i)+'px"><time>'+String(h).padStart(2,'0')+':00</time><i></i></div>').join('')+'<div class="block personal tall" style="top:103px;height:27px"><div class="block-copy"><strong>Airport pickup</strong></div></div><div class="timeline-hint" style="top:134px"><strong>Continues Wednesday</strong>23:30–00:30</div></div>'; break;
+  case 'dst': html='<div class="timeline num">'+['00:00','01:00 PDT','01:00 PST','02:00','03:00','04:00'].map((h,i)=>'<div class="hour" style="top:'+(19+56*i)+'px"><time style="width:80px">'+h+'</time><i></i></div>').join('')+'<div class="block personal short" style="top:103px;left:81px;height:28px"><div class="block-copy"><strong>Early train</strong><span class="tiny">01:30 PDT</span></div></div><div class="block work short" style="top:159px;left:81px;height:28px"><div class="block-copy"><strong>Send update</strong><span class="tiny">01:30 PST</span></div></div><button class="timeline-chip" style="top:355px" data-to="dst-offset">Choose repeated time…</button></div>'; break;
+  case 'spring': html='<div class="timeline num">'+['00:00 PST','01:00 PST','03:00 PDT','04:00 PDT','05:00 PDT'].map((h,i)=>'<div class="hour" style="top:'+(19+56*i)+'px"><time style="width:80px">'+h+'</time><i></i></div>').join('')+'<button class="timeline-chip" style="top:310px" data-to="dst-invalid">Edit skipped time…</button></div>'; break;
+  case 'unscheduled': html=axis(entries.filter((_,i)=>i!==2)); break;
+ }
+ let result=expanded().replace(axis(),html);
+ if(variant==='dst')result=result.replace(dayHeading(false)+week(),title('Sunday, November 1','2026 · America/Los_Angeles',button('Today','expanded')));
+ if(variant==='spring')result=result.replace(dayHeading(false)+week(),title('Sunday, March 8','2026 · America/Los_Angeles',button('Today','expanded')));
+ if(variant==='overnight')result=result.replace(dayHeading(false)+week(),title('Tuesday, December 1','End of day',button('Today','expanded'))).replace('[none]','');
+ if(variant==='unscheduled')result=result.replace('6 without a time','7 without a time').replace('All 6','All 7').replace('Work 2','Work 3').replace('</section></div></div>',taskRow('Outline landing page','1 h 30 min · Work','work')+'</section></div></div>');
+ return wideDesktop(result);
+};
+const catalog = [
+ ['Planner',[
+  ['edge','Compact Today','A02, A07, A10','420-point planner attached to the desktop’s right edge.',desktop],
+  ['compact-tasks','Compact Tasks','A06, A10','Untimed queue with category counts and priority groups.',()=>compactTasks()],
+  ['filtered-personal','Personal filter','A06, A10','Only Personal tasks remain visible.',()=>compactTasks('Personal')],
+  ['filtered-fitness','Fitness filter','A06, A10','Only Fitness tasks remain visible.',()=>compactTasks('Fitness')],
+  ['filtered','Filtered Tasks','A06, A10','Work selected. Counts stay scoped to the full untimed queue.',()=>compactTasks('Work')],
+  ['expanded','Expanded planner','A04, A07, A10','1,096-point planner with navigation, timeline and untimed tasks.',()=>wideDesktop(expanded())],
+  ['two-column','Two columns and navigation','A03, A10','832-point example. Destinations move into the header menu.',()=>overflow(true)],
+  ['light','Light theme','A10','Same planner and data using the light color tokens.',()=>wideDesktop(expanded())],
+  ['other-day','Selected date','A07, A08','A selected non-today date has no current-time marker.',()=>otherDay()],
+  ['empty','Empty planner','A06, A07','Fresh store with no sample tasks or events.',()=>otherDay(true)],
+  ['upcoming','Upcoming','A06, A08','Fourteen-day agenda with due and scheduled items combined.',upcoming],
+  ['upcoming-empty','Empty upcoming agenda','A06, A08','No events or open due tasks in the 14-day window.',()=>desktopWith(compactContent(title('Upcoming','December 1–14')+empty('Nothing upcoming','No scheduled items or due tasks in the next 14 days.','','','calendar')))],
+  ['calendar','Calendar month','A07, A08','December dates with entries receive a neutral dot.',()=>month()],
+  ['calendar-prev','Previous month','A07, A08','Month navigation changes the grid without changing the planner date.',()=>month(true)],
+  ['list-deleted','After list deletion','A06','Former list tasks appear in Inbox and retain their time blocks.',listDeleted],
+  ['inbox','Inbox empty','A06','Uncategorized tasks appear here.',()=>listView(true)],
+  ['list','List detail','A06','Open tasks can show a scheduled interval or an overdue label.',()=>listView()],
+  ['completed','Completed items','A06','Expanded Completed section with a reopen control.',()=>listView(false,true)]
+ ]],
+ ['Window and system',[
+  ['quit','App quit','A01, A04','The menu bar item and panel are removed.',()=>desktopWith('').replace(/<button class="menu-app".*?<\/button>/,'')],
+  ['closed','Planner hidden','A01, A02, A03','Quiet launch, explicit dismissal or hover exit. The desktop stays interactive.',()=>desktopWith('')],
+  ['dwelling','Edge dwell','A02, A03','Desktop stays unchanged during the 350 ms dwell. Pointer position is illustrated.',()=>desktopWith('','<svg style="position:absolute;right:1px;top:322px;width:16px;height:22px" viewBox="0 0 16 22" aria-label="Pointer at the right edge"><path fill="#090909" stroke="#fff" d="M1 1l12 11H8l3 6-2 1-3-6-5 4z"/></svg>')],
+  ['pinned','Pinned planner','A04','Keep Open is pressed and pointer exit does not hide the panel.',()=>desktopWith(compactContent(simpleAgenda(),true))],
+  ['menu','Menu bar commands','A01, A04','The status button opens the native command menu on Control-click.',menu],
+  ['overflow','Planner overflow','A04, A10','Compact access to navigation, New Event, list actions, Settings and Quit.',()=>overflow(false)],
+  ['first-run','First-run login choice','A05','The first planner opening offers to enable launch at login.',()=>notice('Open at Login','Start To-Do List quietly when you sign in to this Mac. You can change this in Settings.','Enable','settings','edge','Later')],
+  ['settings','Settings','A04, A05, A10','Dark selected, edge reveal enabled and login launch enabled.',()=>settings()],
+  ['settings-before','Login disabled','A05','Open at Login off while edge reveal remains available.',()=>settings('Off')],
+  ['settings-off','Edge reveal disabled','A02, A04','Edge reveal off with Open at Login still on.',()=>settings('On','Dark',false)],
+  ['settings-light','Light setting','A10','Light is active in both the planner and Settings.',()=>settings('On','Light')],
+  ['settings-system','System appearance','A10','System selected. This fixture illustrates macOS currently using Light.',()=>settings('On','System')],
+  ['settings-approval','Login approval required','A05','Native approval must be completed in System Settings.',()=>settings('Approval required')],
+  ['settings-unavailable','Login status unavailable','A05, A09','No usable registration status. Retry refreshes macOS state.',()=>settings('Unavailable')],
+  ['settings-error','Login update failed','A05, A09','Actual state stays visible, with an inline system error.',()=>settings('Off','Dark',true,true)],
+  ['system-login','macOS Login Items','A05','System-owned destination shown schematically. Appearance varies by macOS version.',()=>osPanel('System Settings','<h1>Login Items</h1><div class="setting-row"><div><strong>To-Do List</strong><p class="tiny">Open at Login</p></div>'+button('Allow','settings')+'</div>','settings-approval')],
+  ['data-folder','Local data folder','A09, A11','Finder destination shown schematically. A closed-app backup copies this whole folder.',()=>osPanel('Finder','<h1>To-Do List</h1><p class="path">'+dataRoot+'</p><div class="setting-row"><strong>Planner.store</strong><span class="tiny">Database</span></div><div class="setting-row"><strong>Store-managed sidecars</strong><span class="tiny">When present</span></div>')]
+ ]],
+ ['Tasks, lists and recurrence',[
+  ['task-menu','Untimed task actions','A04, A06, A07','Accessible equivalent of the contextual task menu.',()=>compactTasks('All',false,true)],
+  ['new-task','New task','A04, A06','Title, list, priority, estimate, due date, notes and repeat.',()=>taskEditor()],
+  ['edit-task','Edit task','A06','Update the task fields. Linked timeline cards use its current title and list.',()=>taskEditor('edit')],
+  ['invalid-task','Required task field','A06, A09','Inline validation keeps the editor open and explains how to proceed.',()=>taskEditor('invalid')],
+  ['delete-task','Delete task confirmation','A06','Deleting a task also deletes its scheduled blocks.',()=>notice('Delete Task?','“Write the blog post” and any of its time blocks will be deleted.','Delete','compact-tasks','compact-tasks')],
+  ['repeat-new','Create repeating task','A06, A08','Weekly example with interval, start day and optional end day.',()=>taskEditor('recurring')],
+  ['repeat-scope','Repeat edit scope','A06, A08','Pick one occurrence, edit future series details, or end the repeat.',recurrenceScope],
+  ['series-details','Edit series details','A06, A08','The affected incomplete occurrences are described in the editor.',series],
+  ['end-repeat','End repeat confirmation','A06, A08','Today and completed occurrences stay in place.',()=>notice('End Repeat?','This removes future incomplete occurrences of “Weekly review” and their time blocks.','End Repeat','upcoming','repeat-scope')],
+  ['list-menu','List actions','A04, A06','Edit, reorder and delete actions for a named list.',()=>itemMenu('list')],
+  ['new-list','New list','A06','Choose a name and one of six labeled category colors.',()=>listEditor()],
+  ['list-invalid','List name already exists','A06, A09','Duplicate list name is indicated inline and the form stays open.',()=>listEditor(false,true)],
+  ['edit-list','Edit list','A06','Rename the list or choose a different color.',()=>listEditor(true)],
+  ['reorder-lists','Reorder lists','A06, A10','Drag or use the accessible move-up and move-down controls.',reorder],
+  ['delete-list','Delete list confirmation','A06','Tasks move to Inbox. Events become uncategorized.',()=>notice('Delete List?','Tasks and repeating tasks in “Work” will move to Inbox. Its events will become uncategorized.','Delete List','list-deleted','list')]
+ ]],
+ ['Scheduling and events',[
+  ['editor','Schedule task','A07, A10','Date, start time, duration, time range and availability preview.',()=>schedule()],
+  ['scheduled','Task scheduled','A07','The saved block appears in the timeline and leaves the untimed queue.',scheduledResult],
+  ['schedule-overlap','Schedule into a conflict','A07','An overlap is described before saving. Scheduling remains available.',()=>schedule('overlap')],
+  ['drag','Drop preview','A07','Untimed task drag snaps to five-minute slots. Preview becomes persistent only on drop.',()=>timelineState('drag')],
+  ['move','Move time block','A07','Dragging a block preserves the full duration.',()=>timelineState('move')],
+  ['resize','Resize time block','A07','Handles edit either boundary. The preview shows the proposed interval.',()=>timelineState('resize')],
+  ['scheduled-menu','Scheduled task actions','A04, A07','Edit the block, add a session, unschedule, or edit the task.',()=>itemMenu('scheduled')],
+  ['edit-block','Edit time block','A07','Change the existing block’s day, start or duration.',()=>schedule('edit')],
+  ['another-block','Add another block','A07','Schedule another session for the same task.',()=>schedule('extra')],
+  ['unscheduled','After last block is removed','A07','The open task returns to the untimed queue.',()=>timelineState('unscheduled')],
+  ['new-interval','Empty timeline interval menu','A04, A07','Double-click in the timeline to choose a new item.',()=>itemMenu('interval')],
+  ['new-event','New event','A07','Local standalone event with no task completion control.',()=>eventEditor()],
+  ['edit-event','Edit event','A07','Edit title, date, time, duration, list and notes.',()=>eventEditor(true)],
+  ['event-menu','Event actions','A04, A07','Edit or delete this standalone event.',()=>itemMenu('event')],
+  ['delete-event','Delete event confirmation','A07','Only the selected standalone event is removed.',()=>notice('Delete Event?','“Product review” will be removed from the calendar.','Delete','expanded','event-menu')],
+  ['overlap','Timeline overlap lanes','A07','Three visible lanes and an access point for the remaining entry.',()=>timelineState('overlap')],
+  ['overlap-list','Accessible overlap list','A07, A10','Every overlapping entry is available with its interval and list.',()=>wrapModal(sheet('Overlapping Items','<div class="list-stack">'+taskRow('Outline landing page','10:30–12:00 · Work','work')+taskRow('Call Mom','10:30–11:00 · Personal','personal')+taskRow('Planning session','10:30–11:30 · Work','work',{event:true})+taskRow('Read notes','10:30–10:55 · Fitness','fitness',{event:true})+'</div>','Done','overlap','overlap'),false)],
+  ['compact-overlap','Compact overlap','A07','Show overlap text alongside the time and category.',()=>desktopWith(compactContent(simpleAgenda().replace('1 h 30 min · Work','1 h 30 min · Work · Overlaps').replace(agendaCard(entries[2]),agendaCard(entries[2]).replace('1 h 30 min · Work','1 h 30 min · Work · Overlaps')).replace(gap('30 min')+agendaCard(entries[3]),agendaCard({name:'Planning session',start:'11:00',end:'11:30',duration:'30 min · Overlaps',c:'work',event:true})+gap('30 min')+agendaCard(entries[3]))))],
+  ['overnight','Cross-midnight block','A07, A08','Clip the block to the day and carry an explicit continuation label.',()=>timelineState('overnight')],
+  ['spring','23-hour timeline','A08','The timeline advances directly from 01:00 PST to 03:00 PDT.',()=>timelineState('spring')],
+  ['dst','25-hour timeline','A08','Both occurrences of 01:00 have their own row and time zone label.',()=>timelineState('dst')],
+  ['dst-offset','Repeated wall-time picker','A08','Choose the earlier or later 01:30 when the local clock repeats.',()=>wrapModal(sheet('Choose Start Time',form(field('Start time',input('01:30'),true)+field('Occurrence',choice(['First 01:30 · PDT (UTC−07:00)','Second 01:30 · PST (UTC−08:00)'],'First 01:30 · PDT (UTC−07:00)'),true)),'Use Time','dst','dst'),true)],
+  ['dst-invalid','Skipped wall time','A08, A09','Reject 02:30 during the spring-forward gap with inline feedback.',()=>eventEditor(false,true)]
+ ]],
+ ['Errors and recovery',[
+  ['invalid-duration','Invalid duration','A07, A09','The scheduler explains the range and five-minute interval.',()=>wrapModal(sheet('Schedule Task',taskSummary('Write the blog post')+form(field('Date',input('Tuesday, December 1, 2026'),true)+field('Start time',input('16:30'))+field('Duration',input('3 min','','aria-invalid="true"'),false,'Enter 5 minutes to 24 hours in 5-minute steps.')),'Schedule','editor','edge'))],
+  ['discard','Discard unsaved changes','A04, A09','Closing a dirty editor requires an explicit choice.',()=>notice('Discard Changes?','Your edits to this task will be lost.','Discard','compact-tasks','edit-task','Keep Editing')],
+  ['save-error','Task save failure','A09','The draft remains populated. Retry attempts the same save.',()=>taskEditor('failure')],
+  ['store-error','Store open or migration failure','A09, A11','Read/write UI is unavailable while the existing store remains in place.',()=>wrapModal('<section class="sheet" role="dialog" aria-label="Couldn’t Open Planner"><header class="sheet-head"><h2>Couldn’t Open Planner</h2>'+routeIcon('x','Close planner','closed')+'</header><div class="sheet-body"><p class="screen-intro">The local planner data couldn’t be opened. Retry or open its folder in Finder.</p></div><footer class="sheet-footer">'+button('Reveal Data Folder','data-folder','cancel')+button('Retry','edge','primary')+'</footer></section>',true).replace(compact(),compactContent(title('Today')))]
+ ]]
+];
+const allStates = catalog.flatMap(([group,states])=>states.map(([id,name,tests,description,render])=>({group,id,name,tests,description,render})));
+const byId = Object.fromEntries(allStates.map(state=>[state.id,state]));
+let fixtureTheme = null;
+function renderReference() {
+ const route = decodeURIComponent(location.hash.slice(1));
+ const id = route.replace(/^shot-/,'') || 'expanded';
+ const scene = byId[id] ?? byId.expanded;
+ const bare = route.startsWith('shot-');
+ const special = ['light','settings-light','settings-system'].includes(scene.id);
+ document.documentElement.dataset.theme = special?'light':fixtureTheme||'dark';
+ if (!route) history.replaceState(null,'','#expanded');
+ document.documentElement.classList.toggle('gallery',!bare);
+ const selectOptions = catalog.map(([group,states])=>'<optgroup label="'+group+'">'+states.map(([key,name])=>'<option value="'+key+'"'+(key===scene.id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('');
+ const current = allStates.indexOf(scene);
+ const prev = allStates[(current+allStates.length-1)%allStates.length];
+ const next = allStates[(current+1)%allStates.length];
+ const frame = scene.render();
+ document.getElementById('root').innerHTML = bare?frame:'<div class="gallery-banner"><div class="gallery-head"><div><h1>To-Do List mockups</h1><p class="subtle">Choose a screen or follow its controls to see another state.</p></div></div><div class="gallery-nav"><select aria-label="Mockup state" id="state-select">'+selectOptions+'</select><a href="#'+prev.id+'" aria-label="Previous state">←</a><a href="#'+next.id+'" aria-label="Next state">→</a><a href="#shot-'+scene.id+'">Screen only</a></div><div class="gallery-info"><strong>'+scene.name+'</strong><p class="subtle">'+scene.description+'</p></div></div><div class="preview-viewport">'+frame+'</div>';
+ document.title='To-Do List · '+scene.name;
+}
+const controlRoutes = {'Keep Open':'pinned','Expand planner':'expanded','Collapse planner':'edge','Planner options':'overflow','Close planner':'closed','Previous day':'edge','Next day':'other-day','Task options':'task-menu','To-Do List':'edge'};
+document.getElementById('root').addEventListener('click',event=>{
+ const action=event.target.closest('button');
+ if(!action)return;
+ const label=action.getAttribute('aria-label')||action.textContent.trim();
+ let target=action.dataset.to;
+ if(!target && action.dataset.action==='swatch'){
+  action.parentNode.querySelectorAll('button').forEach(item=>{item.classList.toggle('on',item===action);item.setAttribute('aria-pressed',String(item===action))});return;
+ }
+ if(!target&&['up','down'].includes(action.dataset.action)){
+  const row=action.closest('.sort-row');
+  const neighbor=action.dataset.action==='up'?row.previousElementSibling:row.nextElementSibling;
+  if(neighbor)row.parentNode.insertBefore(action.dataset.action==='up'?row:neighbor,action.dataset.action==='up'?neighbor:row);
+  return;
+ }
+ if(!target && ['Complete task','Reopen task'].includes(label)){
+  const done=label==='Complete task';
+  action.classList.toggle('done',done);
+  action.setAttribute('aria-label',done?'Reopen task':'Complete task');
+  action.innerHTML=done?svg('check'):'';
+  return;
+ }
+ if(!target && action.matches('.menu-app'))target=location.hash==='#closed'?'edge':'closed';
+ if(!target && action.matches('.filter')){
+  const filter=action.dataset.filter;
+  if(action.closest('.expanded')){
+   action.closest('.tasks-area').outerHTML=taskList(filter);
+   return;
+  }
+  target={All:'compact-tasks',Work:'filtered',Personal:'filtered-personal',Fitness:'filtered-fitness'}[filter];
+ }
+ if(!target&&action.closest('.day'))target=label==='Tue1'?'edge':'other-day';
+ if(!target&&label==='Keep Open'&&location.hash==='#pinned')target='edge';
+ if(!target)target=controlRoutes[label]||({'New Task':'new-task','Today':'edge','Tasks · 6':'compact-tasks','Settings':'settings','Upcoming':'upcoming','Calendar':'calendar','Inbox0':'inbox','Work3':'list','New List':'new-list'})[label];
+ if(target==='invalid-task'&&action.closest('.sheet')?.querySelector('input')?.value.trim())target='compact-tasks';
+ if(target){event.preventDefault();location.hash=target;}
+});
+document.getElementById('root').addEventListener('contextmenu',event=>{if(event.target.closest('.menu-app')){event.preventDefault();location.hash='menu'}});
+document.getElementById('root').addEventListener('dblclick',event=>{if(event.target.closest('.timeline')&&!event.target.closest('.block,button'))location.hash='new-interval'});
+document.getElementById('root').addEventListener('change',event=>{
+ const target=event.target;
+ if(target.id==='state-select')location.hash=target.value;
+ if(target.matches('[data-theme-select]')){fixtureTheme=target.value==='Dark'?'dark':'light';location.hash=target.value==='Dark'?'settings':target.value==='Light'?'settings-light':'settings-system';}
+ if(target.matches('[data-repeat-select]')&&target.value!=='Never')location.hash='repeat-new';
+});
+window.addEventListener('hashchange',renderReference);
+window.addEventListener('keydown',event=>{
+ if((event.metaKey||event.ctrlKey) && !location.hash.startsWith('#shot-')){
+  const keys={n:event.shiftKey?'new-event':'new-task',',':'settings',q:'quit'};
+  const action=keys[event.key.toLowerCase()];
+  if(action){event.preventDefault();location.hash=action;return;}
+ }
+ if(event.key==='Escape' && !event.target.matches('select')){
+  if(document.querySelector('.sheet input')?.value.trim()&&['#new-task','#edit-task','#repeat-new'].includes(location.hash))location.hash='discard';
+  else if(document.querySelector('.sheet,.settings-window'))location.hash='edge';
+  else location.hash='closed';
+ }
+});
+renderReference();
+
+</script>
+</html>

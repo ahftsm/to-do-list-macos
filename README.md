@@ -2,17 +2,15 @@
 
 To-Do List is a design for a native, offline macOS planner. A compact panel opens from the right edge of the screen or from the menu bar. It expands into a daily timeline beside a priority-grouped task list.
 
-The specification targets macOS 14 or later and covers SwiftUI and AppKit, launch at login, local storage, time blocking, recurring tasks, and build and test requirements.
+**Status** · The design and technical specification are ready for implementation. The native app is pending.
 
-**Status** · Design and technical specification. The macOS app is pending implementation.
+## Design and specification
 
-## Specification
+- [Technical specification and screen map](To-Do-List-Spec.md)
+- [Mockup gallery](To-Do-List-Mockups.html). Download the HTML file from GitHub and open it in a browser to navigate all 77 states offline. The gallery covers both themes, Settings and login approval, task and list editing, scheduling, overlap and daylight-saving states, and error recovery.
 
-[Read the technical specification](To-Do-List-Spec.md).
-
-## Mockups
+## Preview
 
 ![Expanded planner with a daily timeline and tasks grouped by priority](mockups/To-Do-List-Expanded-Planner.png)
 
-- [Compact right-edge panel](mockups/To-Do-List-Edge-Panel.png)
-- [Schedule a task](mockups/To-Do-List-Schedule-Task.png)
+[Right-edge panel](mockups/To-Do-List-Edge-Panel.png) · [Schedule a task](mockups/To-Do-List-Schedule-Task.png) · [Settings](mockups/To-Do-List-Settings.png)
